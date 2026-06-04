@@ -1,0 +1,39 @@
+project:
+  name: mlops-poetry-ml
+  seed: 42
+
+data:
+  raw_path: data/raw/breast_cancer.csv
+  train_path: data/interim/train.csv
+  test_path: data/interim/test.csv
+  test_size: 0.2
+  target_column: target
+
+features:
+  x_train_path: data/features/X_train.csv
+  x_test_path: data/features/X_test.csv
+  y_train_path: data/features/y_train.csv
+  y_test_path: data/features/y_test.csv
+  preprocessor_path: artifacts/models/preprocessor.pkl
+
+model:
+  type: random_forest
+  n_estimators: 100
+  max_depth: 8
+  random_state: 42
+  model_path: artifacts/models/model.pkl
+
+evaluation:
+  metrics_path: artifacts/metrics/metrics.json
+  confusion_matrix_path: artifacts/plots/confusion_matrix.png
+
+inference:
+  predictions_path: artifacts/predictions/predictions.csv
+
+gcp:
+  project_id: gcp-project-id
+  region: us-central1
+  bucket_name: mlops-bucket
+  artifact_registry_repo: mlops-containers
+  image_name: mlops-poetry-ml
+  vertex_pipeline_root: gs://mlops-bucket/pipeline-root

@@ -1,0 +1,29 @@
+[tool.poetry]
+name = "mlops-poetry-ml"
+version = "0.1.0"
+description = "Production-grade cloud-native MLOps pipeline using Poetry, Kubeflow and GCP"
+authors = ["Anushree"]
+readme = "README.md"
+packages = [{ include = "src" }]
+
+[tool.poetry.dependencies]
+python = ">=3.10,<3.14"
+pandas = "^2.2.0"
+numpy = "^1.26.0"
+scikit-learn = "^1.4.0"
+pyyaml = "^6.0.1"
+joblib = "^1.3.2"
+matplotlib = "^3.8.0"
+google-cloud-storage = "^2.14.0"
+google-cloud-aiplatform = "^1.43.0"
+kfp = "^2.7.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.0"
+black = "^24.0.0"
+ruff = "^0.3.0"
+mypy = "^1.8.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
