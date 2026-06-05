@@ -34,6 +34,6 @@ gcp:
   project_id: gcp-project-id
   region: us-central1
   bucket_name: mlops-bucket
-  artifact_registry_repo: mlops-containers
+  artifact_registry_repo: mlops
   image_name: mlops-poetry-ml
   vertex_pipeline_root: gs://mlops-bucket/pipeline-root

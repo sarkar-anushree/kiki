@@ -1,0 +1,461 @@
+# PIPELINE DEFINITION
+# Name: mlops-pipeline
+# Description: Model-agnostic end-to-end MLOps pipeline using Kubeflow and GCP
+# Inputs:
+#    config_path: str [Default: 'config/config.yaml']
+#    min_roc_auc: float [Default: 0.9]
+components:
+  comp-condition-1:
+    dag:
+      tasks:
+        inference-op:
+          cachingOptions:
+            enableCache: true
+          componentRef:
+            name: comp-inference-op
+          inputs:
+            artifacts:
+              input_data:
+                componentInputArtifact: pipelinechannel--process-data-op-test_data
+              model:
+                componentInputArtifact: pipelinechannel--train-model-op-model
+              preprocessor:
+                componentInputArtifact: pipelinechannel--feature-engineering-op-preprocessor
+            parameters:
+              config_path:
+                componentInputParameter: pipelinechannel--config_path
+          taskInfo:
+            name: inference-op
+    inputDefinitions:
+      artifacts:
+        pipelinechannel--feature-engineering-op-preprocessor:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+        pipelinechannel--process-data-op-test_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        pipelinechannel--train-model-op-model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+      parameters:
+        pipelinechannel--config_path:
+          parameterType: STRING
+        pipelinechannel--evaluate-model-op-roc_auc:
+          parameterType: NUMBER_DOUBLE
+        pipelinechannel--min_roc_auc:
+          parameterType: NUMBER_DOUBLE
+  comp-evaluate-model-op:
+    executorLabel: exec-evaluate-model-op
+    inputDefinitions:
+      artifacts:
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+        x_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        config_path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        confusion_matrix:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        metrics:
+          artifactType:
+            schemaTitle: system.Metrics
+            schemaVersion: 0.0.1
+      parameters:
+        roc_auc:
+          parameterType: NUMBER_DOUBLE
+  comp-feature-engineering-op:
+    executorLabel: exec-feature-engineering-op
+    inputDefinitions:
+      artifacts:
+        test_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        train_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        config_path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        preprocessor:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+        x_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        x_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_test:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-fetch-data-op:
+    executorLabel: exec-fetch-data-op
+    inputDefinitions:
+      parameters:
+        config_path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        raw_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-inference-op:
+    executorLabel: exec-inference-op
+    inputDefinitions:
+      artifacts:
+        input_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+        preprocessor:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+      parameters:
+        config_path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        predictions:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-process-data-op:
+    executorLabel: exec-process-data-op
+    inputDefinitions:
+      artifacts:
+        raw_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        config_path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        test_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        train_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-train-model-op:
+    executorLabel: exec-train-model-op
+    inputDefinitions:
+      artifacts:
+        x_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        y_train:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        config_path:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-evaluate-model-op:
+      container:
+        args:
+        - --config-path
+        - '{{$.inputs.parameters[''config_path'']}}'
+        - --model-path
+        - '{{$.inputs.artifacts[''model''].path}}'
+        - --x-test-path
+        - '{{$.inputs.artifacts[''x_test''].path}}'
+        - --y-test-path
+        - '{{$.inputs.artifacts[''y_test''].path}}'
+        - --metrics-path
+        - '{{$.outputs.artifacts[''metrics''].path}}'
+        - --confusion-matrix-path
+        - '{{$.outputs.artifacts[''confusion_matrix''].path}}'
+        - --roc-auc-output-path
+        - '{{$.outputs.parameters[''roc_auc''].output_file}}'
+        command:
+        - python
+        - -m
+        - src.model_eval.evaluate
+        image: asia-south1-docker.pkg.dev/project-6bd88953-8b4e-477c-a1f/mlops/mlops-poetry-ml:v1
+    exec-feature-engineering-op:
+      container:
+        args:
+        - --config-path
+        - '{{$.inputs.parameters[''config_path'']}}'
+        - --train-path
+        - '{{$.inputs.artifacts[''train_data''].path}}'
+        - --test-path
+        - '{{$.inputs.artifacts[''test_data''].path}}'
+        - --x-train-path
+        - '{{$.outputs.artifacts[''x_train''].path}}'
+        - --x-test-path
+        - '{{$.outputs.artifacts[''x_test''].path}}'
+        - --y-train-path
+        - '{{$.outputs.artifacts[''y_train''].path}}'
+        - --y-test-path
+        - '{{$.outputs.artifacts[''y_test''].path}}'
+        - --preprocessor-path
+        - '{{$.outputs.artifacts[''preprocessor''].path}}'
+        command:
+        - python
+        - -m
+        - src.feature_engineering.build_features
+        image: asia-south1-docker.pkg.dev/project-6bd88953-8b4e-477c-a1f/mlops/mlops-poetry-ml:v1
+    exec-fetch-data-op:
+      container:
+        args:
+        - --config-path
+        - '{{$.inputs.parameters[''config_path'']}}'
+        - --output-path
+        - '{{$.outputs.artifacts[''raw_data''].path}}'
+        command:
+        - python
+        - -m
+        - src.data_fetch.fetch_data
+        image: asia-south1-docker.pkg.dev/project-6bd88953-8b4e-477c-a1f/mlops/mlops-poetry-ml:v1
+    exec-inference-op:
+      container:
+        args:
+        - --config-path
+        - '{{$.inputs.parameters[''config_path'']}}'
+        - --model-path
+        - '{{$.inputs.artifacts[''model''].path}}'
+        - --preprocessor-path
+        - '{{$.inputs.artifacts[''preprocessor''].path}}'
+        - --input-path
+        - '{{$.inputs.artifacts[''input_data''].path}}'
+        - --predictions-path
+        - '{{$.outputs.artifacts[''predictions''].path}}'
+        command:
+        - python
+        - -m
+        - src.inference.predict
+        image: asia-south1-docker.pkg.dev/project-6bd88953-8b4e-477c-a1f/mlops/mlops-poetry-ml:v1
+    exec-process-data-op:
+      container:
+        args:
+        - --config-path
+        - '{{$.inputs.parameters[''config_path'']}}'
+        - --raw-path
+        - '{{$.inputs.artifacts[''raw_data''].path}}'
+        - --train-path
+        - '{{$.outputs.artifacts[''train_data''].path}}'
+        - --test-path
+        - '{{$.outputs.artifacts[''test_data''].path}}'
+        command:
+        - python
+        - -m
+        - src.data_process.process_data
+        image: asia-south1-docker.pkg.dev/project-6bd88953-8b4e-477c-a1f/mlops/mlops-poetry-ml:v1
+    exec-train-model-op:
+      container:
+        args:
+        - --config-path
+        - '{{$.inputs.parameters[''config_path'']}}'
+        - --x-train-path
+        - '{{$.inputs.artifacts[''x_train''].path}}'
+        - --y-train-path
+        - '{{$.inputs.artifacts[''y_train''].path}}'
+        - --model-path
+        - '{{$.outputs.artifacts[''model''].path}}'
+        command:
+        - python
+        - -m
+        - src.model_train.train
+        image: asia-south1-docker.pkg.dev/project-6bd88953-8b4e-477c-a1f/mlops/mlops-poetry-ml:v1
+pipelineInfo:
+  description: Model-agnostic end-to-end MLOps pipeline using Kubeflow and GCP
+  name: mlops-pipeline
+root:
+  dag:
+    tasks:
+      condition-1:
+        componentRef:
+          name: comp-condition-1
+        dependentTasks:
+        - evaluate-model-op
+        - feature-engineering-op
+        - process-data-op
+        - train-model-op
+        inputs:
+          artifacts:
+            pipelinechannel--feature-engineering-op-preprocessor:
+              taskOutputArtifact:
+                outputArtifactKey: preprocessor
+                producerTask: feature-engineering-op
+            pipelinechannel--process-data-op-test_data:
+              taskOutputArtifact:
+                outputArtifactKey: test_data
+                producerTask: process-data-op
+            pipelinechannel--train-model-op-model:
+              taskOutputArtifact:
+                outputArtifactKey: model
+                producerTask: train-model-op
+          parameters:
+            pipelinechannel--config_path:
+              componentInputParameter: config_path
+            pipelinechannel--evaluate-model-op-roc_auc:
+              taskOutputParameter:
+                outputParameterKey: roc_auc
+                producerTask: evaluate-model-op
+            pipelinechannel--min_roc_auc:
+              componentInputParameter: min_roc_auc
+        taskInfo:
+          name: model-quality-gate
+        triggerPolicy:
+          condition: inputs.parameter_values['pipelinechannel--evaluate-model-op-roc_auc']
+            >= inputs.parameter_values['pipelinechannel--min_roc_auc']
+      evaluate-model-op:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-evaluate-model-op
+        dependentTasks:
+        - feature-engineering-op
+        - train-model-op
+        inputs:
+          artifacts:
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: model
+                producerTask: train-model-op
+            x_test:
+              taskOutputArtifact:
+                outputArtifactKey: x_test
+                producerTask: feature-engineering-op
+            y_test:
+              taskOutputArtifact:
+                outputArtifactKey: y_test
+                producerTask: feature-engineering-op
+          parameters:
+            config_path:
+              componentInputParameter: config_path
+        taskInfo:
+          name: evaluate-model-op
+      feature-engineering-op:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-feature-engineering-op
+        dependentTasks:
+        - process-data-op
+        inputs:
+          artifacts:
+            test_data:
+              taskOutputArtifact:
+                outputArtifactKey: test_data
+                producerTask: process-data-op
+            train_data:
+              taskOutputArtifact:
+                outputArtifactKey: train_data
+                producerTask: process-data-op
+          parameters:
+            config_path:
+              componentInputParameter: config_path
+        taskInfo:
+          name: feature-engineering-op
+      fetch-data-op:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-fetch-data-op
+        inputs:
+          parameters:
+            config_path:
+              componentInputParameter: config_path
+        taskInfo:
+          name: fetch-data-op
+      process-data-op:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-process-data-op
+        dependentTasks:
+        - fetch-data-op
+        inputs:
+          artifacts:
+            raw_data:
+              taskOutputArtifact:
+                outputArtifactKey: raw_data
+                producerTask: fetch-data-op
+          parameters:
+            config_path:
+              componentInputParameter: config_path
+        taskInfo:
+          name: process-data-op
+      train-model-op:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-train-model-op
+        dependentTasks:
+        - feature-engineering-op
+        inputs:
+          artifacts:
+            x_train:
+              taskOutputArtifact:
+                outputArtifactKey: x_train
+                producerTask: feature-engineering-op
+            y_train:
+              taskOutputArtifact:
+                outputArtifactKey: y_train
+                producerTask: feature-engineering-op
+          parameters:
+            config_path:
+              componentInputParameter: config_path
+        taskInfo:
+          name: train-model-op
+  inputDefinitions:
+    parameters:
+      config_path:
+        defaultValue: config/config.yaml
+        isOptional: true
+        parameterType: STRING
+      min_roc_auc:
+        defaultValue: 0.9
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.16.1
