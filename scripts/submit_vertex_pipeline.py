@@ -36,7 +36,7 @@ def main() -> None:
         },
         enable_caching=True,
     )
-    job.run(sync=False)
+    job.submit()
 
     print(f"Submitted Vertex AI pipeline job: {job.resource_name}")
 

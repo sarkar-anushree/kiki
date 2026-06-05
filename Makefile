@@ -5,7 +5,8 @@ REGION ?= asia-south1
 BUCKET_NAME ?= mlops-poetry
 ARTIFACT_REGISTRY_REPO ?= mlops
 IMAGE_NAME ?= mlops-poetry-ml
-IMAGE_TAG ?= v1
+IMAGE_TAG ?= v2
+PLATFORM ?= linux/amd64
 PIPELINE_NAME ?= mlops-pipeline
 PIPELINE_PACKAGE ?= mlops_pipeline.yaml
 CONFIG_PATH ?= config/config.yaml
@@ -38,7 +39,7 @@ docker-auth:
 	gcloud auth configure-docker $(REGION)-docker.pkg.dev
 
 docker-build:
-	docker build -t $(IMAGE_URI) .
+	docker buildx build --platform $(PLATFORM) -t $(IMAGE_URI) --load .
 
 docker-run:
 	docker run --rm -e PIPELINE_IMAGE_URI=$(IMAGE_URI) $(IMAGE_URI)
